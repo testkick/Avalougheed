@@ -16,38 +16,42 @@
   const emailSuccess = $('#email-success');
   const emailError = $('#email-error');
 
-  emailForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    emailError.hidden = true;
-    const email = emailInput.value.trim();
-    if (!emailRe.test(email)) {
-      emailError.textContent = 'Please enter a valid email address.';
-      emailError.hidden = false;
-      return;
-    }
-    const btn = emailForm.querySelector('button');
-    btn.disabled = true;
-    btn.textContent = '…';
-    try {
-      const res = await fetch('/api/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      if (!res.ok) throw new Error((await res.json()).detail || 'Something went wrong.');
-      emailForm.hidden = true;
-      emailSuccess.textContent = `You're on the list, ${email} — we'll be in touch.`;
-      emailSuccess.hidden = false;
-    } catch (err) {
-      emailError.textContent = err.message || 'Something went wrong — please try again.';
-      emailError.hidden = false;
-      btn.disabled = false;
-      btn.textContent = 'Join';
-    }
-  });
+  if (emailForm) {
+    emailForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      emailError.hidden = true;
+      const email = emailInput.value.trim();
+      if (!emailRe.test(email)) {
+        emailError.textContent = 'Please enter a valid email address.';
+        emailError.hidden = false;
+        return;
+      }
+      const btn = emailForm.querySelector('button');
+      btn.disabled = true;
+      btn.textContent = '…';
+      try {
+        const res = await fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || 'Something went wrong.');
+        emailForm.hidden = true;
+        emailSuccess.textContent = `You're on the list, ${email} — we'll be in touch.`;
+        emailSuccess.hidden = false;
+      } catch (err) {
+        emailError.textContent = err.message || 'Something went wrong — please try again.';
+        emailError.hidden = false;
+        btn.disabled = false;
+        btn.textContent = 'Join';
+      }
+    });
+  }
 
   /* ---------- deposit modal ---------- */
   const modal = $('#deposit-modal');
+  if (!modal) return;
+
   const formView = $('#deposit-form-view');
   const successView = $('#deposit-success-view');
   const nameInput = $('#deposit-name');
@@ -61,7 +65,7 @@
     successView.hidden = !showSuccess;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
-    if (!showSuccess) nameInput.focus();
+    if (!showSuccess && nameInput) nameInput.focus();
   }
   function closeModal() {
     modal.hidden = true;
@@ -72,7 +76,17 @@
     el.addEventListener('click', () => openModal(false))
   );
   document.querySelectorAll('[data-close-deposit]').forEach((el) =>
-    el.addEventListener('click', closeModal)
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeModal();
+      // If the close trigger was the size-help link, scroll the user to the chart.
+      if (el.closest('.modal-size-help')) {
+        setTimeout(() => {
+          const sizing = document.querySelector('.sizing');
+          if (sizing) sizing.scrollIntoView({ behavior: 'smooth' });
+        }, 150);
+      }
+    })
   );
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', (e) => {
@@ -80,29 +94,31 @@
   });
 
   function updatePayButton() {
-    payBtn.disabled = !(
+    const ready = !!(
       nameInput.value.trim() &&
       emailRe.test(depEmailInput.value.trim()) &&
-      sizeSelect.value
+      (sizeSelect ? sizeSelect.value : true)
     );
+    payBtn.disabled = !ready;
   }
-  nameInput.addEventListener('input', updatePayButton);
-  depEmailInput.addEventListener('input', updatePayButton);
-  sizeSelect.addEventListener('change', updatePayButton);
+  if (nameInput) nameInput.addEventListener('input', updatePayButton);
+  if (depEmailInput) depEmailInput.addEventListener('input', updatePayButton);
+  if (sizeSelect) sizeSelect.addEventListener('change', updatePayButton);
 
   payBtn.addEventListener('click', async () => {
     depError.hidden = true;
     payBtn.disabled = true;
     payBtn.textContent = 'Redirecting…';
     try {
+      const body = {
+        name: nameInput.value.trim(),
+        email: depEmailInput.value.trim(),
+      };
+      if (sizeSelect) body.shoe_size = sizeSelect.value;
       const res = await fetch('/api/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: nameInput.value.trim(),
-          email: depEmailInput.value.trim(),
-          shoe_size: sizeSelect.value,
-        }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Could not start checkout.');
