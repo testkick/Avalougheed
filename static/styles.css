@@ -456,6 +456,36 @@ h1, h2 {
 }
 .socials a:hover { border-color: var(--blush-soft); color: var(--blush-soft); }
 
+/* A NOTE FROM AVA — handwritten-feel card above the FAQ */
+.from-ava {
+  padding: 60px 48px 20px;
+  background: var(--cream);
+}
+.from-ava-inner {
+  max-width: 720px; margin: 0 auto;
+  padding: 32px 36px;
+  background: hsl(348, 50%, 97%);
+  border-left: 4px solid var(--rose);
+  border-radius: 0 10px 10px 0;
+  box-shadow: 0 10px 30px -15px hsl(348, 40%, 30% / 0.15);
+}
+.from-ava-eyebrow {
+  font-family: 'EB Garamond', serif; font-style: italic;
+  font-size: 20px; color: var(--rose);
+  margin-bottom: 14px;
+}
+.from-ava p {
+  font-size: 16px; line-height: 1.7;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+.from-ava p a { color: var(--rose); font-weight: 500; }
+.from-ava-sig {
+  font-family: 'EB Garamond', serif; font-style: italic;
+  font-size: 18px; color: var(--rose);
+  margin: 0 !important;
+}
+
 /* FAQ */
 .faq {
   padding: 100px 48px;
@@ -817,6 +847,8 @@ h1, h2 {
   .hero-grid, .craft-grid, .designer-grid { grid-template-columns: 1fr; gap: 40px; }
   .trust-bar { padding: 20px; }
   .objection, .sizing, .faq { padding: 72px 20px; }
+  .from-ava { padding: 40px 20px 10px; }
+  .from-ava-inner { padding: 24px 24px; }
   .shoot { padding: 80px 20px; }
   .shoot-grid { grid-template-columns: 1fr; }
   .craft, .designer { padding: 80px 20px; }

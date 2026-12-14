@@ -37,7 +37,7 @@
         });
         if (!res.ok) throw new Error((await res.json()).detail || 'Something went wrong.');
         emailForm.hidden = true;
-        emailSuccess.textContent = `You're on the list, ${email} — we'll be in touch.`;
+        emailSuccess.textContent = `You're on the list, ${email} — I'll be in touch. — Ava`;
         emailSuccess.hidden = false;
       } catch (err) {
         emailError.textContent = err.message || 'Something went wrong — please try again.';
@@ -139,9 +139,9 @@
       .then((s) => {
         if (s && s.paid) {
           const who = s.name ? `, ${s.name}` : '';
-          const where = s.email ? ` We'll email ${s.email}` : ` We'll email you`;
+          const where = s.email ? ` I'll email ${s.email}` : ` I'll email you`;
           $('#deposit-success-copy').textContent =
-            `Thank you${who} — your $25 deposit is confirmed.${where} when it's time to complete your order.`;
+            `Thank you${who} — your $25 deposit is confirmed.${where} when it's time to complete your order. — Ava`;
           openModal(true);
         }
       })
