@@ -411,6 +411,7 @@ h1, h2 {
 .card-sub { font-size: 14px; line-height: 1.6; color: hsl(269, 14%, 81%); margin: 0 0 22px; }
 
 .email-row { display: flex; gap: 10px; }
+.email-turnstile { margin-top: 14px; min-height: 65px; }
 .email-row input {
   flex: 1; padding: 14px 16px; border-radius: 10px;
   border: 1px solid hsl(269, 15%, 38%);

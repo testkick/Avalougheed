@@ -12,10 +12,13 @@ Endpoints:
 """
 import csv
 import io
+import json
 import os
 import re
 import secrets
 import logging
+import urllib.parse
+import urllib.request
 
 import stripe
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -37,6 +40,28 @@ ADMIN_USER = os.environ.get("ADMIN_USER", "ava")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
 DEPOSIT_AMOUNT_CENTS = int(os.environ.get("DEPOSIT_AMOUNT_CENTS", "2500"))
+TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
+
+
+def verify_turnstile(token: str, remote_ip: str = "") -> bool:
+    """Verify a Cloudflare Turnstile token. Fail-open on config miss or network error."""
+    if not TURNSTILE_SECRET_KEY:
+        return True  # not configured → let through (graceful rollout)
+    if not token:
+        return False
+    try:
+        data = urllib.parse.urlencode({
+            "secret": TURNSTILE_SECRET_KEY,
+            "response": token,
+            "remoteip": remote_ip or "",
+        }).encode()
+        req = urllib.request.Request(
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify", data=data)
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return bool(json.loads(r.read().decode()).get("success"))
+    except Exception as e:
+        log.warning("Turnstile verify failed: %s — failing open", e)
+        return True
 
 stripe.api_key = STRIPE_SECRET_KEY
 
@@ -70,10 +95,24 @@ def healthz():
 
 class SubscribeBody(BaseModel):
     email: str
+    turnstile_token: str = ""
+    website: str = ""  # honeypot — humans leave blank, bots fill it
 
 
 @app.post("/api/subscribe")
-def subscribe(body: SubscribeBody):
+def subscribe(body: SubscribeBody, request: Request):
+    # Honeypot — silently 200 so the bot thinks it worked and moves on
+    if body.website.strip():
+        log.info("Honeypot caught signup from %s (email=%r)",
+                 request.client.host if request.client else "?", body.email)
+        return {"ok": True}
+
+    # Turnstile — fail-open if not configured
+    client_ip = request.client.host if request.client else ""
+    if not verify_turnstile(body.turnstile_token, client_ip):
+        raise HTTPException(status_code=403,
+                            detail="Verification failed. Please refresh and try again.")
+
     email = body.email.strip().lower()
     if not EMAIL_RE.match(email) or len(email) > 320:
         raise HTTPException(status_code=422, detail="Please enter a valid email address.")

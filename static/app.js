@@ -26,6 +26,10 @@
         emailError.hidden = false;
         return;
       }
+      // Pull spam-protection artefacts: honeypot + Turnstile token
+      const hpUrl = document.getElementById('hp-url');
+      const tsEl = emailForm.querySelector('[name="cf-turnstile-response"]');
+      const turnstileToken = tsEl ? tsEl.value : '';
       const btn = emailForm.querySelector('button');
       btn.disabled = true;
       btn.textContent = '…';
@@ -33,7 +37,11 @@
         const res = await fetch('/api/subscribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
+          body: JSON.stringify({
+            email,
+            turnstile_token: turnstileToken,
+            website: hpUrl ? hpUrl.value : '',
+          }),
         });
         if (!res.ok) throw new Error((await res.json()).detail || 'Something went wrong.');
         emailForm.hidden = true;
@@ -42,6 +50,11 @@
       } catch (err) {
         emailError.textContent = err.message || 'Something went wrong — please try again.';
         emailError.hidden = false;
+        // Reset Turnstile so the user can try again without a full reload
+        const widget = emailForm.querySelector('.cf-turnstile');
+        if (window.turnstile && widget) {
+          try { window.turnstile.reset(widget); } catch (_) {}
+        }
         btn.disabled = false;
         btn.textContent = 'Join';
       }
